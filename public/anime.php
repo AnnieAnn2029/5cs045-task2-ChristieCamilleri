@@ -2,10 +2,21 @@
 session_start();
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/twig.php';
+require_once __DIR__ . '/../includes/search_helper.php';
 
-$stmt = $pdo->query('SELECT id, title, genre, release_year, status FROM anime ORDER BY title');// This will get all the anime that are in the database and sort them by name
-$animeList = $stmt->fetchAll();// this will turn the results into an array
+$title = trim($_GET['title'] ?? '');
+$genre = trim($_GET['genre'] ?? '');
+$year = filter_input(INPUT_GET, 'year', FILTER_VALIDATE_INT) ?: null;
+$status = trim($_GET['status'] ?? '');
+
+$animeList = searchAnime($pdo, $title, $genre, $year, $status);
 
 echo $twig->render('anime_list.html.twig', [
     'animeList' => $animeList,
+    'filters' => [
+        'title' => $title,
+        'genre' => $genre,
+        'year' => $year,
+        'status' => $status,
+    ],
 ]);

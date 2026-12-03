@@ -3,18 +3,87 @@
 {% block title %}Anime{% endblock %}
 
 {% block content %}
-    <h2>All anime</h2>
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Search Anime</h5>
+            <form id="search-form" method="get" action="anime.php" class="row g-2">
+                <div class="col-md-4">
+                    <input type="text" name="title" class="form-control" placeholder="Title..." value="{{ filters.title }}">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="genre" class="form-control" placeholder="Genre (e.g. Action)" value="{{ filters.genre }}">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" name="year" class="form-control" placeholder="Year" value="{{ filters.year }}">
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        {% for opt in ['Ongoing', 'Completed', 'Upcoming'] %}
+                            <option value="{{ opt }}" {{ filters.status == opt ? 'selected' : '' }}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <a href="anime.php" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
 
-    {% if animeList %}
-        <ul>
-            {% for anime in animeList %}
-                <li>
-                    {{ anime.title }}
-                    ({{ anime.release_year }}, {{ anime.genre }}, {{ anime.status }})
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p>No anime have been added yet.</p>
-    {% endif %}
+    <h2 class="h4 mb-3">All Anime</h2>
+
+    <div id="anime-results">
+        {% if animeList %}
+            <div class="list-group shadow-sm">
+                {% for anime in animeList %}
+                    <a href="anime_view.php?id={{ anime.id }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ anime.title }}</strong>
+                            <small class="text-muted ms-2">{{ anime.genre }} • {{ anime.release_year }}</small>
+                        </div>
+                        <span class="badge bg-secondary">{{ anime.status }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info">No anime matched your search.</div>
+        {% endif %}
+    </div>
+
+    <script>
+        const form = document.getElementById('search-form');
+        const resultsBox = document.getElementById('anime-results');
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
+        async function runLiveSearch() {
+            const params = new URLSearchParams(new FormData(form));
+            const res = await fetch('api_search.php?' + params.toString());
+            const list = await res.json();
+
+            if (!list.length) {
+                resultsBox.innerHTML = '<div class="alert alert-info">No anime matched your search.</div>';
+                return;
+            }
+
+            const items = list.map(a =>
+                `<a href="anime_view.php?id=${Number(a.id)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>${escapeHtml(a.title)}</strong>
+                        <small class="text-muted ms-2">${escapeHtml(a.genre)} • ${escapeHtml(a.release_year)}</small>
+                    </div>
+                    <span class="badge bg-secondary">${escapeHtml(a.status)}</span>
+                </a>`
+            ).join('');
+
+            resultsBox.innerHTML = `<div class="list-group shadow-sm">${items}</div>`;
+        }
+
+        form.addEventListener('input', runLiveSearch);
+        form.addEventListener('change', runLiveSearch);
+    </script>
 {% endblock %}

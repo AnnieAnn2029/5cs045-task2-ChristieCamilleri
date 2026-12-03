@@ -1,0 +1,48 @@
+body {
+    background-color: #18181b;
+    color: #f4f4f5;
+}
+
+.navbar-ap {
+    background-color: #111113;
+    border-bottom: 1px solid #2e2e34;
+}
+
+.brand-accent {
+    color: #f472b6 !important;
+    letter-spacing: 0.5px;
+}
+
+.hero-banner {
+    background: linear-gradient(135deg, #501537 0%, #701a4c 60%, #3b0f28 100%);
+    border-bottom: 1px solid #831843;
+}
+
+.card, .list-group-item {
+    background-color: #2b2b31;
+    border-color: #3f3f46;
+    color: #f4f4f5;
+}
+
+.list-group-item-action:hover {
+    background-color: #36363e;
+}
+
+.form-control, .form-select {
+    background-color: #232328;
+    border-color: #45454f;
+    color: #f4f4f5;
+}
+
+.btn-ap {
+    background-color: #db2777;
+    border-color: #db2777;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.btn-ap:hover {
+    background-color: #be185d;
+    border-color: #be185d;
+    color: #ffffff;
+}

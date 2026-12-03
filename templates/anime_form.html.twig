@@ -1,0 +1,163 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ mode }} Anime{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title h4 mb-3">{{ mode }} Anime</h2>
+
+                    {% if errors %}
+                        <div class="alert alert-danger">
+                            <ul class="mb-0">
+                                {% for error in errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-4 p-3 rounded" style="background-color: #222227; border: 1px solid #3f3f46;">
+                        <label class="form-label fw-semibold">Auto-Fill from MyAnimeList or AniList URL (or Title)</label>
+                        <div class="input-group">
+                            <input type="text" id="source-url" class="form-control" placeholder="https://anilist.co or Title">
+                            <button type="button" id="fetch-btn" class="btn btn-ap">Fetch Details</button>
+                        </div>
+                        <small id="fetch-status" class="text-info d-block mt-1"></small>
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-8">
+                                <label class="form-label">Title (required)</label>
+                                <input type="text" id="title-input" name="title" class="form-control" value="{{ anime.title }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">MAL ID</label>
+                                <input type="number" id="mal-id-input" name="mal_id" class="form-control" value="{{ anime.mal_id }}" placeholder="Auto-filled">
+                            </div>
+                        </div>
+
+                        <div id="cover-preview-box" class="mb-3 {{ anime.cover_image ? '' : 'd-none' }}">
+                            <img id="cover-preview" src="{{ anime.cover_image }}" alt="Cover preview" referrerpolicy="no-referrer" class="rounded shadow-sm" style="max-height: 180px;">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Upload Cover Image Manually (JPG, PNG, WEBP)</label>
+                            <input type="file" id="cover-file-input" name="cover_file" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Or Cover Image URL</label>
+                            <input type="text" id="cover-input" name="cover_image" class="form-control" value="{{ anime.cover_image }}" placeholder="https://... or uploads/...">
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Genre</label>
+                                <input type="text" id="genre-input" name="genre" class="form-control" value="{{ anime.genre }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Release Year</label>
+                                <input type="number" id="year-input" name="release_year" class="form-control" value="{{ anime.release_year }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Total Episodes</label>
+                                <input type="number" id="episodes-input" name="total_episodes" class="form-control" value="{{ anime.total_episodes }}">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Status</label>
+                            <select id="status-input" name="status" class="form-select">
+                                {% for opt in ['Ongoing', 'Completed', 'Upcoming'] %}
+                                    <option value="{{ opt }}" {{ anime.status == opt ? 'selected' : '' }}>{{ opt }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Anime Description (editable)</label>
+                            <textarea id="desc-input" name="description" class="form-control" rows="5">{{ anime.description }}</textarea>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-ap">Save Anime</button>
+                            <a href="anime.php" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% verbatim %}
+    <script>
+        const coverInput = document.getElementById('cover-input');
+        const coverFileInput = document.getElementById('cover-file-input');
+        const coverPreview = document.getElementById('cover-preview');
+        const coverBox = document.getElementById('cover-preview-box');
+
+        coverInput.addEventListener('input', () => {
+            const url = coverInput.value.trim();
+            if (url) {
+                coverPreview.src = url;
+                coverBox.classList.remove('d-none');
+            } else {
+                coverBox.classList.add('d-none');
+            }
+        });
+
+        coverFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                coverPreview.src = URL.createObjectURL(file);
+                coverBox.classList.remove('d-none');
+            }
+        });
+
+        document.getElementById('fetch-btn').addEventListener('click', async () => {
+            const query = document.getElementById('source-url').value.trim() || document.getElementById('title-input').value.trim();
+            const statusText = document.getElementById('fetch-status');
+
+            if (!query) {
+                statusText.textContent = 'Paste a URL or type a title first.';
+                return;
+            }
+
+            statusText.textContent = 'Fetching details...';
+            try {
+                const res = await fetch('api_fetch_anime.php?q=' + encodeURIComponent(query));
+                const data = await res.json();
+
+                if (data.error) {
+                    statusText.textContent = data.error;
+                    return;
+                }
+
+                if (data.mal_id) document.getElementById('mal-id-input').value = data.mal_id;
+                if (data.title) document.getElementById('title-input').value = data.title;
+                if (data.genre) document.getElementById('genre-input').value = data.genre;
+                if (data.release_year) document.getElementById('year-input').value = data.release_year;
+                if (data.total_episodes) document.getElementById('episodes-input').value = data.total_episodes;
+                if (data.status) document.getElementById('status-input').value = data.status;
+                if (data.description) document.getElementById('desc-input').value = data.description;
+
+                if (data.cover_image) {
+                    coverInput.value = data.cover_image;
+                    coverPreview.src = data.cover_image;
+                    coverBox.classList.remove('d-none');
+                }
+
+                statusText.textContent = 'Loaded! Edit anything you want below, then click Save Anime.';
+            } catch (e) {
+                statusText.textContent = 'Request failed.';
+            }
+        });
+    </script>
+    {% endverbatim %}
+{% endblock %}

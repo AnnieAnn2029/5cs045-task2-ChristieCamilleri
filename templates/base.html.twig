@@ -1,23 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Anime Tracker{% endblock %}</title>
+    <link href="bootstrap.min.css" rel="stylesheet">
+    <link href="custom.css" rel="stylesheet">
 </head>
 <body>
-    <h1>Anime Tracker</h1>
-    <nav>
-        <a href="anime.php">Anime</a>
-        {# Shows different links depending on whether someone is logged in #}
-        {% if session.user_id is defined %}
-            | Logged in as {{ session.username }}
-            | <a href="logout.php">Log out</a>
-        {% else %}
-            | <a href="login.php">Log in</a>
-            | <a href="register.php">Register</a>
-        {% endif %}
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-ap py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-4 brand-accent" href="anime.php">anime•tracker</a>
+            <div class="navbar-nav ms-auto align-items-center gap-2">
+                <a class="nav-link text-light fw-semibold" href="anime.php">Anime</a>
+                {% if session.user_id is defined %}
+                    <a class="nav-link text-light fw-semibold" href="watchlist.php">My Watchlist</a>
+                    {% if session.role == 'admin' %}
+                        <a class="btn btn-sm btn-ap" href="anime_add.php">+ Add Anime</a>
+                    {% endif %}
+                    <span class="navbar-text text-secondary mx-2">Hi, {{ session.username }}</span>
+                    <a class="btn btn-sm btn-outline-light" href="logout.php">Log out</a>
+                {% else %}
+                    <a class="nav-link text-light" href="login.php">Log in</a>
+                    <a class="btn btn-sm btn-ap" href="register.php">Register</a>
+                {% endif %}
+            </div>
+        </div>
     </nav>
-    <hr>
-    {% block content %}{% endblock %}
+
+    <header class="hero-banner py-4 mb-4">
+        <div class="container">
+            <h1 class="h3 fw-bold text-white mb-1">Discover new anime</h1>
+            <p class="text-white-50 mb-0">Find your new favorites, filter by genre, and explore details.</p>
+        </div>
+    </header>
+
+    <main class="container pb-5">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="bootstrap.bundle.min.js"></script>
 </body>
 </html>
